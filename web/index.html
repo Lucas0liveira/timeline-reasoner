@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Historian's Timeline Reasoner</title>
+<style>
+  body { margin: 0; font-family: sans-serif; display: flex; height: 100vh; }
+  #wrap { flex: 1; overflow-y: auto; min-width: 0; }
+  #timeline { display: block; width: 100%; cursor: grab; user-select: none; }
+  #panel { width: 380px; padding: 10px; overflow-y: auto; border-left: 1px solid #ccc; font-size: 14px; }
+  .muted { color: #666; }
+  .bar { cursor: pointer; }
+  .disagree { color: #b00; }
+  li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div id="wrap"><svg id="timeline"></svg></div>
+<div id="panel">
+  <h3>Historian's Timeline Reasoner</h3>
+  <p class="muted">Pale bar: when the event may have happened. Dark bar: when it certainly
+  was going on. Dashed edge: open-ended. Scroll to zoom, drag to pan, click an event for
+  its sources and statements.</p>
+  <div id="info"></div>
+</div>
+<script src="timeline.js"></script>
+</body>
+</html>
