@@ -105,34 +105,47 @@ class Store:
 
     def add_source(self, s: Source) -> None:
         with self._conn() as c:
-            c.execute("INSERT INTO sources VALUES (?, ?, ?, ?, ?)",
-                      (s.id, s.name, s.type, s.trust, s.note))
+            self._insert_source(c, s)
 
     def add_event(self, e: Event) -> None:
-        iv = e.interval
         with self._conn() as c:
-            c.execute(
-                "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (e.id, e.name, e.description, iv.earliest_start, iv.latest_start,
-                 iv.earliest_end, iv.latest_end, json.dumps(e.start_spec),
-                 json.dumps(e.end_spec) if e.end_spec else None, e.date_source_id))
+            self._insert_event(c, e)
 
     def add_statement(self, st: Statement) -> int:
         with self._conn() as c:
-            cur = c.execute(
-                "INSERT INTO statements (event_a, relation, event_b, source_id, note) VALUES (?, ?, ?, ?, ?)",
-                (st.event_a, st.relation.value, st.event_b, st.source_id, st.note))
-            return cur.lastrowid
+            return self._insert_statement(c, st)
 
     def load_dataset(self, data: dict) -> None:
-        for s in data["sources"]:
-            self.add_source(Source(s["id"], s["name"], s["type"], s["trust"], s.get("note", "")))
-        for e in data["events"]:
-            self.add_event(event_from_specs(e["id"], e["name"], e["start"], e.get("end"),
-                                            e.get("description", ""), e.get("date_source")))
-        for st in data["statements"]:
-            self.add_statement(Statement(st["a"], Relation(st["relation"]), st["b"],
-                                         st["source"], st.get("note", "")))
+        """Insert all sources, events and statements of a dataset in one transaction."""
+        with self._conn() as c:
+            for s in data["sources"]:
+                self._insert_source(c, Source(s["id"], s["name"], s["type"], s["trust"], s.get("note", "")))
+            for e in data["events"]:
+                self._insert_event(c, event_from_specs(e["id"], e["name"], e["start"], e.get("end"),
+                                                       e.get("description", ""), e.get("date_source")))
+            for st in data["statements"]:
+                self._insert_statement(c, Statement(st["a"], Relation(st["relation"]), st["b"],
+                                                    st["source"], st.get("note", "")))
+
+    @staticmethod
+    def _insert_source(c, s: Source) -> None:
+        c.execute("INSERT INTO sources VALUES (?, ?, ?, ?, ?)", (s.id, s.name, s.type, s.trust, s.note))
+
+    @staticmethod
+    def _insert_event(c, e: Event) -> None:
+        iv = e.interval
+        c.execute(
+            "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (e.id, e.name, e.description, iv.earliest_start, iv.latest_start,
+             iv.earliest_end, iv.latest_end, json.dumps(e.start_spec),
+             json.dumps(e.end_spec) if e.end_spec else None, e.date_source_id))
+
+    @staticmethod
+    def _insert_statement(c, st: Statement) -> int:
+        cur = c.execute(
+            "INSERT INTO statements (event_a, relation, event_b, source_id, note) VALUES (?, ?, ?, ?, ?)",
+            (st.event_a, st.relation.value, st.event_b, st.source_id, st.note))
+        return cur.lastrowid
 
     # --- reading -----------------------------------------------------------
 
